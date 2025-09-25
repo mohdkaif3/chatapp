@@ -13,9 +13,17 @@ import 'features/auth/domain/usecases/send_otp_usecase.dart';
 import 'features/auth/domain/usecases/verify_otp_usecase.dart';
 import 'features/auth/presentation/bloc/phone_auth_bloc.dart';
 
+// Chat Feature - Add these imports
+import 'features/chat/data/datasources/chat_remote_data_source.dart';
+import 'features/chat/data/repositories/chat_repository_impl.dart';
+import 'features/chat/domain/repositories/chat_repository.dart';
+import 'features/chat/domain/usecases/send_message_usecase.dart';
+import 'features/chat/domain/usecases/get_chats_usecase.dart';
+import 'features/chat/domain/usecases/stream_chats_usecase.dart'; // Add this
+import 'features/chat/domain/usecases/create_chat_usecase.dart';
+import 'features/chat/presentation/bloc/chat_bloc.dart';
 
-
-final GetIt sl = GetIt.instance; // Define 'sl' here
+final GetIt sl = GetIt.instance;
 
 Future<void> init() async {
   //! External Dependencies
@@ -46,5 +54,28 @@ Future<void> init() async {
         () => AuthRemoteDataSourceImpl(firebaseAuth: sl()),
   );
 
+  //! Features - Chat
+  // Bloc
+  sl.registerFactory(() => ChatBloc(
+    getChatsUseCase: sl(),
+    streamMessagesUseCase: sl(), // Use StreamMessagesUseCase
+    sendMessageUseCase: sl(),
+    createChatUseCase: sl(),
+  ));
 
+  // Use cases
+  sl.registerLazySingleton(() => GetChatsUseCase(sl()));
+  sl.registerLazySingleton(() => StreamMessagesUseCase(sl())); // Add this
+  sl.registerLazySingleton(() => SendMessageUseCase(sl()));
+  sl.registerLazySingleton(() => CreateChatUseCase(sl()));
+
+  // Repository
+  sl.registerLazySingleton<ChatRepository>(
+        () => ChatRepositoryImpl(remoteDataSource: sl(), errorHandler: sl()),
+  );
+
+  // Data sources
+  sl.registerLazySingleton<ChatRemoteDataSource>(
+        () => ChatRemoteDataSourceImpl(firestore: sl()),
+  );
 }
